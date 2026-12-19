@@ -7,7 +7,7 @@ import {Theme, ThemeProvider} from '~/contexts/theme-provider'
 import '~/styles/tailwind.css'
 import '~/styles/nav.css'
 import debounce from '~/utils/debounce'
-import {trpc} from '~/utils/trpc'
+import {withTRPC} from '~/utils/trpc'
 
 const fredoka = Fredoka({subsets: ['latin']})
 
@@ -36,4 +36,4 @@ const App: AppType<{session: Session | null}> = ({
   )
 }
 
-export default trpc.withTRPC(App)
+export default withTRPC(App)
