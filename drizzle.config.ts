@@ -2,8 +2,13 @@ import type {Config} from 'drizzle-kit'
 import {env} from './env'
 import {tablePrefix} from './server/db/schema'
 
-const connectionString =
-  env.NODE_ENV === 'production' ? env.POSTGRES_URL : env.DATABASE_URL
+const connectionString = env.DATABASE_URL_UNPOOLED
+
+if (!connectionString) {
+  throw new Error(
+    'drizzle-kit: DATABASE_URL_UNPOOLED is not set. Set it to a direct (non-pooled) connection string.',
+  )
+}
 
 export default {
   schema: './server/db/schema.ts',

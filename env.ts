@@ -5,11 +5,11 @@ export const env = createEnv({
   // only server
   server: {
     DATABASE_URL: z.url(),
+    DATABASE_URL_UNPOOLED: z.url().optional(),
     GITHUB_ID: z.string(),
     GITHUB_SECRET: z.string(),
     NEXTAUTH_SECRET: z.string(),
     NEXTAUTH_URL: z.string(),
-    POSTGRES_URL: z.string(),
     NODE_ENV: z.enum(['development', 'production']).prefault('development'),
   },
   // client and server
@@ -17,11 +17,11 @@ export const env = createEnv({
   // must manually destructure
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
+    DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
     GITHUB_ID: process.env.GITHUB_ID,
     GITHUB_SECRET: process.env.GITHUB_SECRET,
     NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
     NEXTAUTH_URL: process.env.NEXTAUTH_URL,
-    POSTGRES_URL: process.env.POSTGRES_URL,
     NODE_ENV: process.env.NODE_ENV,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
