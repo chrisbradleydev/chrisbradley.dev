@@ -1,6 +1,6 @@
 import fs from 'fs'
-import matter from 'gray-matter'
 import path from 'path'
+import {parseFrontmatter} from './frontmatter'
 import {getFiles} from './mdx'
 
 export type TagsCount = Record<string, number>
@@ -21,7 +21,7 @@ export function getAllTags(type: string) {
       path.join(root, 'content', type, file),
       'utf8',
     )
-    const {data} = matter(source) as {data: FrontMatter}
+    const data = parseFrontmatter(source).data as FrontMatter
     if (data.tags && data.draft !== true) {
       data.tags.forEach((tag: string) => {
         if (tag in tagsCount && tagsCount[tag] !== undefined) {

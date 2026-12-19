@@ -1,11 +1,10 @@
+import {compile} from '@mdx-js/mdx'
 import fs from 'fs'
-import matter from 'gray-matter'
-import {bundleMDX} from 'mdx-bundler'
 import path from 'path'
 import readingTime from 'reading-time'
 import remarkGfm from 'remark-gfm'
-import type * as U from 'unified'
 import getAllFilesRecursively from '~/utils/files'
+import {parseFrontmatter} from '~/utils/frontmatter'
 
 const root = process.cwd()
 
@@ -27,8 +26,6 @@ export function dateSortDesc(a: string, b: string) {
 }
 
 export async function getFileBySlug(type: string, slug: string) {
-  const remarkPlugins: U.PluggableList = [remarkGfm]
-  const rehypePlugins: U.PluggableList = []
   const mdxPath = path.join(root, 'content', type, `${slug}.mdx`)
   if (!fs.existsSync(mdxPath)) {
     console.error('Error locating MDX')
@@ -36,57 +33,22 @@ export async function getFileBySlug(type: string, slug: string) {
   }
 
   const source = fs.readFileSync(mdxPath, 'utf8')
-
-  // https://github.com/kentcdodds/mdx-bundler#nextjs-esbuild-enoent
-  if (process.platform === 'win32') {
-    process.env.ESBUILD_BINARY_PATH = path.join(
-      root,
-      'node_modules',
-      'esbuild',
-      'esbuild.exe',
-    )
-  } else {
-    process.env.ESBUILD_BINARY_PATH = path.join(
-      root,
-      'node_modules',
-      'esbuild',
-      'bin',
-      'esbuild',
-    )
-  }
+  const {data: frontmatter, content} = parseFrontmatter(source)
 
   try {
-    const {code, frontmatter} = await bundleMDX({
-      source,
-      mdxOptions(options: {
-        remarkPlugins?: unknown[]
-        rehypePlugins?: unknown[]
-      }) {
-        options.remarkPlugins = [
-          ...(options.remarkPlugins ?? []),
-          ...remarkPlugins,
-        ]
-        options.rehypePlugins = [
-          ...(options.rehypePlugins ?? []),
-          ...rehypePlugins,
-        ]
-        return options
-      },
-      esbuildOptions: options => {
-        options.loader = {
-          ...options.loader,
-          '.js': 'jsx',
-        }
-        return options
-      },
-    })
+    const code = String(
+      await compile(content, {
+        outputFormat: 'function-body',
+        remarkPlugins: [remarkGfm],
+      }),
+    )
 
     return {
       mdxSource: code,
       frontmatter: {
         slug,
-        fileName: fs.existsSync(mdxPath) ? `${slug}.mdx` : `${slug}.md`,
-        readingTime: readingTime(code),
+        fileName: `${slug}.mdx`,
+        readingTime: readingTime(content),
         ...frontmatter,
         date: frontmatter.date
           ? new Date(frontmatter.date as Date).toISOString()
@@ -94,7 +56,7 @@ export async function getFileBySlug(type: string, slug: string) {
       },
     }
   } catch (error) {
-    console.error('Error bundling MDX:', error)
+    console.error('Error compiling MDX:', error)
     throw error
   }
 }
@@ -131,7 +93,7 @@ export function getAllPosts() {
       return
     }
     const source = fs.readFileSync(file, 'utf8')
-    const {data: frontmatter} = matter(source)
+    const {data: frontmatter} = parseFrontmatter(source)
     if (frontmatter.draft !== true) {
       posts.push({
         datePublished: new Date(
@@ -161,7 +123,7 @@ export function getAllQuotes() {
       return
     }
     const source = fs.readFileSync(file, 'utf8')
-    const {data: frontmatter} = matter(source)
+    const {data: frontmatter} = parseFrontmatter(source)
     if (frontmatter.draft !== true) {
       quotes.push({
         datePublished: new Date(

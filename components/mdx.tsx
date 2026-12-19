@@ -1,7 +1,8 @@
 'use client'
 
-import {getMDXComponent} from 'mdx-bundler/client'
+import {runSync} from '@mdx-js/mdx'
 import {useMemo} from 'react'
+import * as runtime from 'react/jsx-runtime'
 
 const MDXHeader = ({children}: {children: string}) => {
   return (
@@ -35,14 +36,15 @@ const QuoteBody = ({children}: {children: string}) => {
 
 const mdxComponents = {MDXHeader, QuoteHeader, QuoteBody}
 
-/* eslint-disable react-hooks/static-components -- getMDXComponent from mdx-bundler requires creating component at runtime */
 export const MDXLayoutRenderer = ({
   mdxSource,
   ...rest
 }: {
   mdxSource: string
 }) => {
-  const MDXLayout = useMemo(() => getMDXComponent(mdxSource), [mdxSource])
+  const MDXLayout = useMemo(
+    () => runSync(mdxSource, runtime).default,
+    [mdxSource],
+  )
   return <MDXLayout components={mdxComponents} {...rest} />
 }
-/* eslint-enable react-hooks/static-components */

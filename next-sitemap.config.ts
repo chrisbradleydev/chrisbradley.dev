@@ -1,12 +1,13 @@
 import fs from 'fs'
-import {bundleMDX} from 'mdx-bundler'
 import type {IConfig} from 'next-sitemap'
 import {dirname, join as pathJoin} from 'path'
 import {fileURLToPath} from 'url'
+import {parse} from 'yaml'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
+const frontmatterRegex = /^---\r?\n([\s\S]*?)\r?\n---/
 const indexPageRegex = /^\/$/
 const blogPageRegex = /^\/blog$/
 const quotesPageRegex = /^\/quotes$/
@@ -18,10 +19,10 @@ const blogPostRegex = /^\/blog\/(?<slug>[a-z0-9-]+)$/
 const quotePageRegex = /^\/quotes\/(?<slug>[a-z0-9-]+)$/
 const tagPageRegex = /^\/tags\/(?<slug>[a-z0-9-]+)$/
 
-const lastmodFromSlug = async (
+const lastmodFromSlug = (
   type: string,
   slug: string | undefined,
-): Promise<string | undefined> => {
+): string | undefined => {
   if (slug !== undefined && slug !== '') {
     const mdxPath = pathJoin(__dirname, 'content', type, `${slug}.mdx`)
     if (!fs.existsSync(mdxPath)) {
@@ -29,9 +30,9 @@ const lastmodFromSlug = async (
       return undefined
     }
     const source = fs.readFileSync(mdxPath, 'utf8')
-    const {frontmatter} = await bundleMDX({source})
-    const date = frontmatter?.dateModified as string
-    return new Date(date).toISOString()
+    const yaml = frontmatterRegex.exec(source)?.[1] ?? ''
+    const frontmatter = parse(yaml) as {dateModified?: string} | null
+    return new Date(frontmatter?.dateModified ?? '').toISOString()
   }
   return undefined
 }
@@ -41,7 +42,7 @@ const config: IConfig = {
   generateRobotsTxt: false,
   generateIndexSitemap: false,
   outDir: 'public',
-  transform: async (config, path) => {
+  transform: (config, path) => {
     let changefreq = config.changefreq
     let priority = (config.priority as number) ?? 0.7
     let lastmod: string | undefined = config.autoLastmod
@@ -75,14 +76,14 @@ const config: IConfig = {
 
       const match = blogPostRegex.exec(path)
       const slug = match?.groups?.slug
-      lastmod = await lastmodFromSlug('posts', slug)
+      lastmod = lastmodFromSlug('posts', slug)
     } else if (quotePageRegex.test(path)) {
       changefreq = 'weekly'
       priority = 0.6
 
       const match = quotePageRegex.exec(path)
       const slug = match?.groups?.slug
-      lastmod = await lastmodFromSlug('quotes', slug)
+      lastmod = lastmodFromSlug('quotes', slug)
     } else if (tagPageRegex.test(path)) {
       changefreq = 'daily'
       priority = 0.7
